@@ -1,0 +1,18 @@
+rules_version = '2';
+// Each group lives under spaces/{id}. The id is a long random secret carried by the invite link:
+// whoever knows it can read and score that group, and nothing here can list the ids.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /spaces/{space} {
+      function member() { return request.auth != null && space.size() >= 20; }
+      allow get: if member();
+      allow create, update: if member()
+        && request.resource.data.keys().hasOnly(['name', 'players'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.players is list && request.resource.data.players.size() <= 100;
+      match /players/{id} { allow read, write: if member(); }
+      match /games/{id} { allow read, write: if member(); }
+      match /live/{id} { allow read, write: if member(); }
+    }
+  }
+}
