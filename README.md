@@ -1,19 +1,54 @@
-# flip7group
+# Flip 7 scores
 
-An ad-free score keeper for the card game Flip 7: groups of players, live scoring from several phones, history and stats.
-It is a static page with no build step. Friends need only an invite link, not an account.
+A free, ad-free score keeper for the card game Flip 7, made to share and play with family and friends.
 
-## Set up
+**Play here: https://julioo.github.io/flip7group/**
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project.
-2. **Authentication → Sign-in method:** turn on **Anonymous**.
-3. **Firestore Database:** create a database in production mode, then paste `firestore.rules` into its **Rules** tab and publish.
-4. **Project settings → Your apps:** add a web app and copy its `firebaseConfig` values into `config.js`.
-5. **GitHub → Settings → Pages:** deploy from the `main` branch, root folder. On a free GitHub plan the repository has to be public.
+## Why
 
-## How it works
+Game night should be about the cards, not about ads or finding the paper with last week's scores. The goals are simple:
+
+- **Play together.** Everyone can enter scores from their own phone, and all phones update live.
+- **Easy to join.** Open an invite link and play. No account and nothing to install.
+- **Remember everything.** Names, games and stats are kept from one game night to the next.
+- **No ads.**
+
+## How to play
+
+1. Open the app and tap **Make a group**, for example "Family".
+2. Add the players. Their names are remembered.
+3. Tap **Invite players** and send the link to the family.
+4. Start a game. Each round, tap a player and then the cards they flipped. The app adds up the score, including ×2, the + cards, busts and the 15-point Flip 7 bonus.
+5. Tap **Finish round**. The first to 200 wins, or choose your own target.
+
+Made a mistake? Tap any score to correct it, or undo the last round.
+
+To keep the app on your phone, open your browser's menu and choose **Add to Home screen**. On an iPhone, then paste your invite link into the app under **Join a group**.
+
+## Groups and stats
+
+Each group has its own players, games and ranking, so the family and your friends can each have a champion. **All games** combines the groups on your phone. For every player you can see wins, win rate, average and best scores, Flip 7s and busts.
+
+## Privacy
+
+- Names and scores are not stored in this repository. They are kept in a Firebase database.
+- Anyone with a group's invite link can see and change that group, so send it only to the players. Please don't post it publicly.
+- Save the link somewhere. If a phone's browser data is cleared, the link brings the group back.
+
+## For developers
+
+A static page with no build step, hosted on GitHub Pages.
 
 - `index.html` is the app, `store.js` syncs it with Firestore and `vendor/` holds the Firebase SDK (13.5.1).
-- Each group has a long random id, which is the secret in its invite link. Anyone with the link can read and score that group, so share it only with the players.
-- A phone remembers the groups it joined. If its browser data is cleared, open the invite link again to get a group back.
-- Until `config.js` is filled in, everything stays on the one phone. It is uploaded once Firebase is connected.
+- `firestore.rules` controls access. Group ids are long random secrets that cannot be listed.
+- `config.js` holds the Firebase web settings, which are meant to be public.
+
+To run your own copy:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. In Authentication, turn on the **Anonymous** sign-in method.
+3. Create a Firestore database in production mode and publish `firestore.rules` in its **Rules** tab.
+4. Add a web app in the project settings and put its `firebaseConfig` values in `config.js`. With `window.FIREBASE = null`, scores stay on one phone.
+5. In the GitHub repository settings, under **Pages**, deploy from the `main` branch, root folder.
+
+This is an unofficial fan project, not affiliated with the makers of Flip 7.
