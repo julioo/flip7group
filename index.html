@@ -58,7 +58,8 @@ dialog::backdrop{background:#03191bb0}
 .cards [aria-pressed=true]{background:var(--c);color:#fff;text-shadow:1px 1px 0 #0006}
 .cards button:disabled{opacity:.35}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.two [aria-pressed=true]{background:#b8231f;border-color:#b8231f;color:#fff}
+.out{border-color:var(--red);color:var(--red)}.ice{border-color:light-dark(#2b7fb8,#7cc8f5);color:light-dark(#1d6699,#9ad6fa)}.out[aria-pressed=true]{background:#b8231f;border-color:#b8231f;color:#fff}.ice[aria-pressed=true]{background:#1d6699;border-color:#1d6699;color:#fff}
+.p .freeze,td .freeze{color:light-dark(#1d6699,#9ad6fa)}.p .bust{color:var(--red)}.p .play{color:var(--soft)}td small{display:block;font-size:13px}
 details{background:var(--card);border-radius:14px;margin-bottom:10px;padding:0 16px}
 summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;align-items:center}
 summary::-webkit-details-marker{display:none}summary b{font-size:18px;overflow-wrap:anywhere}summary .num{font-size:28px;text-align:right}summary small{color:var(--soft);font-size:14px}
@@ -105,6 +106,9 @@ const lid=(g,p,r=g.rounds.length)=>`${g.id}.${r}.${p}`;
 const live=g=>Object.fromEntries(g.players.map(p=>[p,find('live',lid(g,p))?.e]).filter(x=>x[1]));
 // rules
 const score=e=>{if(!e||e.bust)return 0;if(e.manual!=null)return e.manual;const n=e.n.reduce((a,b)=>a+b,0);return n*(e.m.includes('x2')?2:1)+e.m.reduce((a,b)=>a+(b==='x2'?0:b),0)+(e.n.length===7?15:0)};
+// e.st: 'play' (cards saved, still drawing), 'stay' or 'freeze'. Older entries have none and count as finished.
+const done=e=>!!e&&(e.bust||e.st!=='play');
+const status=e=>!e?'Not scored yet':e.bust?'Bust':e.st==='play'?`Still playing, ${score(e)} so far`:`+${score(e)}, ${f7(e)?'Flip 7!':e.st==='freeze'?'frozen':'stayed'}`;
 const f7=e=>!!e&&!e.bust&&e.manual==null&&e.n.length===7;
 const totals=g=>Object.fromEntries(g.players.map(p=>[p,g.rounds.reduce((a,r)=>a+score(r[p]),0)]));
 const winners=g=>{const t=totals(g),m=Math.max(...Object.values(t));return g.players.filter(p=>t[p]===m)};
@@ -135,13 +139,13 @@ function start(){
 function gameRow(g){const t=totals(g),w=winners(g),o=[...g.players].sort((a,b)=>t[b]-t[a]);
   return`<button class="p" data-a="open" data-v="${esc(g.id)}"><b>${g.end?esc(w.map(nm).join(' & '))+(w.length>1?' tied':' won'):'Round '+(g.rounds.length+1)}</b><span class="num">${t[o[0]]}</span><small>${day(g.start)}: ${o.map(p=>esc(nm(p))+' '+t[p]).join(', ')}</small></button>`}
 function game(g){
-  const t=totals(g),o=g.end?[...g.players].sort((a,b)=>t[b]-t[a]):g.players,cur=live(g),left=g.players.filter(p=>!cur[p]).length,w=winners(g),max=Math.max(...Object.values(t));
+  const t=totals(g),o=g.end?[...g.players].sort((a,b)=>t[b]-t[a]):g.players,cur=live(g),left=g.players.filter(p=>!done(cur[p])).length,w=winners(g),max=Math.max(...Object.values(t));
   const back='<button class="btn" data-a="back">Back</button>'+(db&&g.group?'<button class="btn" data-a="invite">Invite players</button>':'');
   return head(g.end?esc(w.map(nm).join(' & '))+(w.length>1?' tie':' wins')+'!':'Round '+(g.rounds.length+1),g.end?fan([1,4,7,10,12]):`<p>${max>=g.target?'Tied at the top. Play another round.':'First to '+g.target+'. Tap a player to enter their cards.'}</p>`,back)+`<div class="wrap body" style="padding-top:18px">
-  ${o.map(p=>{const e=cur[p],inner=`<b>${esc(nm(p))}</b><span class="num">${t[p]}</span><small class="${e?'in':''}">${g.end?(w.includes(p)?'Winner':(t[w[0]]-t[p])+' behind'):e?(e.bust?'Bust this round':`+${score(e)} this round${f7(e)?', Flip 7!':''}`):'Not scored yet'}</small><span class="bar"><i style="width:${Math.max(0,Math.min(100,t[p]/g.target*100))}%"></i></span>`;
+  ${o.map(p=>{const e=cur[p],inner=`<b>${esc(nm(p))}</b><span class="num">${t[p]}</span><small class="${e&&!g.end?'in '+(e.bust?'bust':e.st||''):''}">${g.end?(w.includes(p)?'Winner':(t[w[0]]-t[p])+' behind'):status(e)}</small><span class="bar"><i style="width:${Math.max(0,Math.min(100,t[p]/g.target*100))}%"></i></span>`;
     return g.end?`<div class="p">${inner}</div>`:`<button class="p" data-a="enter" data-v="${esc(p)}" data-r="${g.rounds.length}">${inner}</button>`}).join('')}
-  ${g.end?'<button class="btn go" data-a="again">Play again, same players</button>':`<button class="btn go" data-a="finish" ${left?'disabled':''}>${left?left+' still to score':'Finish round'}</button>`}
-  ${g.rounds.length?`<h2>Rounds</h2><p class="note">Tap a score to correct it.</p><div class="scroll"><table><thead><tr><th>Round</th>${g.players.map(p=>`<th>${esc(nm(p))}</th>`).join('')}</tr></thead><tbody>${g.rounds.map((r,i)=>`<tr><td>${i+1}</td>${g.players.map(p=>`<td><button data-a="enter" data-v="${esc(p)}" data-r="${i}" aria-label="${esc(nm(p))}, round ${i+1}: ${score(r[p])}">${r[p]?.bust?'Bust':score(r[p])}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+  ${g.end?'<button class="btn go" data-a="again">Play again, same players</button>':`<button class="btn go" data-a="finish" ${left?'disabled':''}>${left?left+(left===1?' player':' players')+' still in':'Finish round'}</button>`}
+  ${g.rounds.length?`<h2>Rounds</h2><p class="note">Tap a score to correct it.</p><div class="scroll"><table><thead><tr><th>Round</th>${g.players.map(p=>`<th>${esc(nm(p))}</th>`).join('')}</tr></thead><tbody>${g.rounds.map((r,i)=>`<tr><td>${i+1}</td>${g.players.map(p=>`<td><button data-a="enter" data-v="${esc(p)}" data-r="${i}" aria-label="${esc(nm(p))}, round ${i+1}: ${r[p]?.bust?'bust':score(r[p])}${r[p]?.st==='freeze'&&!r[p].bust?', frozen':''}">${r[p]?.bust?'Bust':score(r[p])}</button>${r[p]?.st==='freeze'&&!r[p].bust?'<small class="freeze">Frozen</small>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
   ${groups().length?`<label style="margin-top:22px">Group<select id="ggroup">${groups().map(x=>`<option value="${esc(x.id)}" ${x.id===g.group?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
   <div class="row" style="margin-top:22px">${g.rounds.length?'<button class="btn" data-a="undo">Undo last round</button>':''}${!g.end&&g.rounds.length?'<button class="btn" data-a="early">End game now</button>':''}<button class="btn bad" data-a="askdel">Delete game</button></div></div>`}
 function pastGames(){const gs=inGroup().filter(g=>g.end).sort((a,b)=>b.end-a.end);
@@ -149,7 +153,7 @@ function pastGames(){const gs=inGroup().filter(g=>g.end).sort((a,b)=>b.end-a.end
 function calc(){const gr=group(),gs=inGroup().filter(g=>g.end);
   return active().filter(p=>!gr||gr.players.includes(p.id)||gs.some(g=>g.players.includes(p.id))).map(p=>{const mine=gs.filter(g=>g.players.includes(p.id)),rs=mine.flatMap(g=>g.rounds.map(r=>r[p.id]).filter(Boolean)),pg=gr?0:p.pastGames||0,pw=gr?0:p.pastWins||0,
     wins=pw+mine.filter(g=>winners(g).includes(p.id)).length,games=pg+mine.length,fin=mine.map(g=>totals(g)[p.id]),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'–';
-    return{p,wins,games,rate:games?Math.round(wins/games*100):0,d:[['Games played',games],['Average final score',avg(fin)],['Highest final score',fin.length?Math.max(...fin):'–'],['Average round',avg(rs.map(score))],['Best round',rs.length?Math.max(...rs.map(score)):'–'],['Flip 7s',rs.filter(f7).length],['Busts',rs.filter(e=>e.bust).length],['Bust rate',rs.length?Math.round(rs.filter(e=>e.bust).length/rs.length*100)+'%':'–'],['Rounds played',rs.length]]}}).sort((a,b)=>b.wins-a.wins||b.rate-a.rate||b.games-a.games)}
+    return{p,wins,games,rate:games?Math.round(wins/games*100):0,d:[['Games played',games],['Average final score',avg(fin)],['Highest final score',fin.length?Math.max(...fin):'–'],['Average round',avg(rs.map(score))],['Best round',rs.length?Math.max(...rs.map(score)):'–'],['Flip 7s',rs.filter(f7).length],['Busts',rs.filter(e=>e.bust).length],['Bust rate',rs.length?Math.round(rs.filter(e=>e.bust).length/rs.length*100)+'%':'–'],['Rounds played',rs.length],['Times stayed',rs.filter(e=>!e.bust&&e.st==='stay').length],['Times frozen',rs.filter(e=>!e.bust&&e.st==='freeze').length]]}}).sort((a,b)=>b.wins-a.wins||b.rate-a.rate||b.games-a.games)}
 function stats(){const s=calc(),top=s[0];
   return head(top?.wins&&top.wins!==s[1]?.wins?esc(top.p.name)+' leads':'Player stats',`<p>${group()?'Wins in '+esc(group().name):'Lifetime wins across every group'}. Tap a player for more.</p>`)+`<div class="wrap body" style="padding-top:18px">${s.map(x=>`<details data-id="${esc(x.p.id)}"><summary><b>${esc(x.p.name)}</b><span class="num">${x.wins} ${x.wins===1?'win':'wins'}</span><small>${x.rate}% of ${x.games} ${x.games===1?'game':'games'}</small><span class="bar"><i style="width:${x.rate}%"></i></span></summary><dl>${x.d.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><button class="btn" data-a="edit" data-v="${esc(x.p.id)}">Edit player</button></details>`).join('')||'<p>Add players on the Play tab and their stats build up here.</p>'}</div>`}
 let shown='';
@@ -172,8 +176,10 @@ function sheet(){const s=ui.sheet;keep();if(!s){if(dlg.open)dlg.close();return}
     <div class="cards">${COL.map((c,n)=>`<button data-a="n" data-k="n${n}" data-v="${n}" style="--c:${c}" aria-label="Card ${n}" aria-pressed="${e.n.includes(n)}" ${e.n.length===7&&!e.n.includes(n)?'disabled':''}>${n}</button>`).join('')}</div>
     <div class="cards mods">${[2,4,6,8,10,'x2'].map(v=>`<button data-a="m" data-k="m${v}" data-v="${v}" style="--c:#b06a00" aria-pressed="${e.m.includes(v)}">${v==='x2'?'×2':'+'+v}</button>`).join('')}</div>
     <label>Or type the round score<input type="number" id="manual" inputmode="numeric" min="0" max="999" value="${man?esc(e.manual):''}"></label>
-    <div class="two"><button class="btn" data-a="bust" data-k="bust" aria-pressed="${e.bust}">Bust</button><button class="btn" data-a="clear" data-k="clear">Clear</button></div>
-    <button class="btn go" data-a="ok">Save score</button><button class="btn" data-a="close">Cancel</button></div>`}
+    <button class="btn go" data-a="ok" data-v="stay">${f7(e)?'Flip 7!':'Stay,'} ${f7(e)?'Bank':'bank'} <span class="sc">${score({...e,bust:false})}</span></button>
+    <div class="two"><button class="btn ice" data-a="ok" data-v="freeze" aria-pressed="${!e.bust&&e.st==='freeze'}">Freeze, bank <span class="sc">${score({...e,bust:false})}</span></button><button class="btn out" data-a="ok" data-v="bust" aria-pressed="${e.bust}">Bust</button></div>
+    ${s.now?'<button class="btn" data-a="ok" data-v="play">Save cards, still playing</button>':''}
+    <div class="two"><button class="btn" data-a="clear" data-k="clear">Clear cards</button><button class="btn" data-a="close">Cancel</button></div></div>`}
   else if(s.kind==='player')dlg.innerHTML=`<form class="sheet" id="pform"><h2 style="margin:0">Edit player</h2><label>Name<input type="text" id="pname" maxlength="24" required value="${esc(s.name)}"></label><p class="note">Bring over a record from another app. It is added to the totals under All games.</p><div class="two"><label>Earlier games<input type="number" id="pg" min="0" max="99999" inputmode="numeric" value="${esc(s.pg)}"></label><label>Earlier wins<input type="number" id="pw" min="0" max="99999" inputmode="numeric" value="${esc(s.pw)}"></label></div><p class="bad" id="perr" role="alert"></p><button class="btn go">Save player</button><div class="two"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn bad" data-a="hide">Remove player</button></div><p class="note">Removed players stay in old games. Add the same name again to bring their stats back.</p></form>`;
   else if(s.kind==='invite')dlg.innerHTML=`<div class="sheet"><h2 style="margin:0">Invite to ${esc(find('groups',s.id)?.name)}</h2><p>Anyone who opens this link can see this group and enter scores. No account needed.</p><label>Invite link<input type="text" id="link" readonly value="${esc(link(s.id))}"></label>${navigator.share?'<button class="btn go" data-a="send">Send link</button>':''}<button class="btn ${navigator.share?'':'go'}" data-a="copy" id="copy">Copy link</button><button class="btn" data-a="close">Close</button></div>`;
   else if(s.kind==='group')dlg.innerHTML=`<form class="sheet" id="gform"><h2 style="margin:0">${s.id?'Edit group':'New group'}</h2><label>Group name<input type="text" id="gname" maxlength="24" value="${esc(s.name)}" placeholder="Friday night"></label><div><b>Players</b><div class="row" style="margin-top:8px">${active().map(p=>`<button type="button" class="chip" data-a="gpick" data-k="g${esc(p.id)}" data-v="${esc(p.id)}" aria-pressed="${s.players.includes(p.id)}">${esc(p.name)}</button>`).join('')||'<p class="note">Save the group, then add its players on the Play tab.</p>'}</div></div><p class="bad" id="perr" role="alert"></p><button class="btn go">Save group</button><div class="two"><button type="button" class="btn" data-a="close">Cancel</button>${s.id&&db?'<button type="button" class="btn bad" data-a="hidegrp">Leave group</button>':''}</div>${s.id&&db?'<p class="note">Leaving only removes the group from this phone. Keep its invite link if you want to come back.</p>':''}</form>`;
@@ -198,16 +204,15 @@ const acts={
   pick(v){ui.sel=ui.sel.includes(v)?ui.sel.filter(x=>x!==v):[...ui.sel,v]},
   start(){const t=Math.round(+ui.target);begin(ui.sel,t>0?t:200,group()?.id)},
   again(){const g=find('games',ui.game);begin(g.players,g.target,g.group)},
-  enter(v,b){const g=find('games',ui.game),r=+b.dataset.r,e=r<g.rounds.length?g.rounds[r][v]:live(g)[v];ui.sheet={kind:'score',p:v,r,e:e?JSON.parse(JSON.stringify(e)):{n:[],m:[],bust:false,manual:null}};sheet()},
-  finish(){const g=find('games',ui.game);c=live(g);if(g.end||!g.players.every(p=>c[p]))return;const old=g.players.map(p=>lid(g,p));g.rounds=[...g.rounds,c];settle(g);save('games',g);old.forEach(k=>erase('live',k))},
+  enter(v,b){const g=find('games',ui.game),r=+b.dataset.r,e=r<g.rounds.length?g.rounds[r][v]:live(g)[v];ui.sheet={kind:'score',p:v,r,now:r===g.rounds.length,e:e?JSON.parse(JSON.stringify(e)):{n:[],m:[],bust:false,manual:null}};sheet()},
+  finish(){const g=find('games',ui.game);c=live(g);if(g.end||!g.players.every(p=>done(c[p])))return;const old=g.players.map(p=>lid(g,p));g.rounds=[...g.rounds,c];settle(g);save('games',g);old.forEach(k=>erase('live',k))},
   undo(){const g=find('games',ui.game);const last=g.rounds[g.rounds.length-1];if(!last)return;wipe(g);g.rounds=g.rounds.slice(0,-1);g.early=false;g.end=null;settle(g);g.players.forEach(p=>save('live',{id:lid(g,p),e:last[p]}));save('games',g)},
   early(){const g=find('games',ui.game);wipe(g);g.early=true;settle(g);save('games',g)},
   askdel(){ui.sheet={kind:'del'};sheet()},del(){const g=find('games',ui.game);if(g)wipe(g);erase('games',ui.game);ui.game=null;shut()},
   n(v){const e=ui.sheet.e;v=+v;e.n=e.n.includes(v)?e.n.filter(x=>x!==v):e.n.length<7?[...e.n,v]:e.n;e.manual=null;e.bust=false;sheet()},
   m(v){const e=ui.sheet.e;v=v==='x2'?v:+v;e.m=e.m.includes(v)?e.m.filter(x=>x!==v):[...e.m,v];e.manual=null;e.bust=false;sheet()},
-  bust(){const e=ui.sheet.e;e.bust=!e.bust;e.manual=null;sheet()},
   clear(){ui.sheet.e={n:[],m:[],bust:false,manual:null};sheet()},
-  ok(){const s=ui.sheet,g=find('games',ui.game);if(g){if(s.r<g.rounds.length){g.rounds=g.rounds.map((r,i)=>i===s.r?{...r,[s.p]:s.e}:r);settle(g);save('games',g)}else if(s.r===g.rounds.length&&!g.end)save('live',{id:lid(g,s.p),e:s.e})}shut()},
+  ok(v){const s=ui.sheet,g=find('games',ui.game);s.e.bust=v==='bust';if(v==='bust')delete s.e.st;else s.e.st=v;if(g){if(s.r<g.rounds.length){if(v==='play')s.e.st='stay';g.rounds=g.rounds.map((r,i)=>i===s.r?{...r,[s.p]:s.e}:r);settle(g);save('games',g)}else if(s.r===g.rounds.length&&!g.end)save('live',{id:lid(g,s.p),e:s.e})}shut()},
   edit(v){const p=find('players',v);ui.sheet={kind:'player',id:v,name:p.name,pg:p.pastGames||0,pw:p.pastWins||0};sheet()},
   hide(){const p=find('players',ui.sheet.id);p.hidden=true;save('players',p);shut()},close:shut};
 const wipe=g=>g.players.forEach(p=>{if(find('live',lid(g,p)))erase('live',lid(g,p))});
@@ -215,7 +220,7 @@ function begin(players,target,group){const g={id:uid(),group:group||null,players
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||!ready)return;acts[b.dataset.a](b.dataset.v,b);if(!ui.sheet)render()});
 document.addEventListener('input',ev=>{const t=ev.target,s=ui.sheet;
   if(t.id==='name')ui.name=t.value;else if(t.id==='jlink')ui.jlink=t.value;else if(t.id==='target')ui.target=t.value;
-  else if(t.id==='manual'){const v=Math.round(+t.value);s.e={n:[],m:[],bust:false,manual:t.value===''?null:Math.max(0,Math.min(999,v||0))};$('sum').textContent=score(s.e);dlg.querySelectorAll('[aria-pressed]').forEach(b=>{b.setAttribute('aria-pressed','false');b.disabled=false})}
+  else if(t.id==='manual'){const v=Math.round(+t.value);s.e={n:[],m:[],bust:false,manual:t.value===''?null:Math.max(0,Math.min(999,v||0))};$('sum').textContent=score(s.e);dlg.querySelectorAll('.sc').forEach(x=>x.textContent=score(s.e));dlg.querySelectorAll('[aria-pressed]').forEach(b=>{b.setAttribute('aria-pressed','false');b.disabled=false})}
   else if(t.id==='pname'||t.id==='gname')s.name=t.value;else if(t.id==='pg')s.pg=t.value;else if(t.id==='pw')s.pw=t.value;keep()});
 document.addEventListener('change',ev=>{if(ev.target.id!=='ggroup')return;const g=find('games',ui.game);if(g){g.group=ev.target.value;save('games',g);render()}});
 document.addEventListener('submit',ev=>{ev.preventDefault();const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();

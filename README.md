@@ -19,7 +19,8 @@ Game night should be about the cards, not about ads or finding the paper with la
 2. Add the players. Their names are remembered.
 3. Tap **Invite players** and send the link to the family.
 4. Start a game. Each round, tap a player and then the cards they flipped. The app adds up the score, including ×2, the + cards, busts and the 15-point Flip 7 bonus.
-5. Tap **Finish round**. The first to 200 wins, or choose your own target.
+5. Tap **Stay**, **Freeze** or **Bust** to end that player's round. Use **Save cards, still playing** to show their cards before they stop.
+6. When everyone is done, tap **Finish round**. The first to 200 wins, or choose your own target.
 
 Made a mistake? Tap any score to correct it, or undo the last round.
 
@@ -27,7 +28,7 @@ To keep the app on your phone, open your browser's menu and choose **Add to Home
 
 ## Groups and stats
 
-Each group has its own players, games and ranking, so the family and your friends can each have a champion. **All games** combines the groups on your phone. For every player you can see wins, win rate, average and best scores, Flip 7s and busts.
+Each group has its own players, games and ranking, so the family and your friends can each have a champion. **All games** combines the groups on your phone. For every player you can see wins, win rate, average and best scores, Flip 7s, busts, stays and freezes.
 
 ## Privacy
 
