@@ -4,7 +4,8 @@
 import { initializeApp } from './vendor/firebase-app.js';
 import { getAuth, signInAnonymously, connectAuthEmulator } from './vendor/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
-  doc, collection, onSnapshot, writeBatch, arrayUnion, arrayRemove } from './vendor/firebase-firestore.js';
+  doc, collection, onSnapshot, writeBatch, arrayUnion, arrayRemove,
+  deleteDoc, getDocsFromServer } from './vendor/firebase-firestore.js';
 
 const KINDS = ['players', 'games', 'live'];
 
@@ -56,6 +57,8 @@ export async function connect(config, joined, onJoined) {
     const fail = e => { failed = e; Object.values(listeners).forEach(l => l.error?.(e)); };
     const opt = { includeMetadataChanges: true };
     s.stop.push(onSnapshot(at(sid), opt, snap => {
+      // Deleted by someone else: forget it on this phone too.
+      if (s.group && !snap.exists() && !snap.metadata.fromCache && !snap.metadata.hasPendingWrites) return leave(sid);
       see('group', snap); s.group = snap.exists() ? snap.data() : null; emit('groups'); settle();
     }, fail));
     for (const k of KINDS) s.stop.push(onSnapshot(collection(fs, 'spaces', sid, k), opt, snap => {
@@ -124,9 +127,23 @@ export async function connect(config, joined, onJoined) {
     return batch.commit();
   }
 
+  // Deletes a group for everyone. Needs a connection, so that nothing is missed.
+  async function remove(sid) {
+    const found = await Promise.all(KINDS.map(k => getDocsFromServer(collection(fs, 'spaces', sid, k))));
+    // The group goes first: if the rules refuse, nothing else has been touched.
+    await deleteDoc(at(sid));
+    const refs = found.flatMap(f => f.docs.map(d => d.ref));
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = writeBatch(fs);
+      refs.slice(i, i + 400).forEach(r => batch.delete(r));
+      await batch.commit();
+    }
+    leave(sid);
+  }
+
   joined.forEach(watch);
   return {
-    join, leave,
+    join, leave, remove,
     collection: kind => ({ onSnapshot(next, error) { listeners[kind] = { next, error }; if (failed) error(failed); else emit(kind); } }),
     doc: path => { const [kind, id] = path.split('/'); return { set: d => write(kind, id, d), delete: () => erase(kind, id) }; },
   };

@@ -30,10 +30,12 @@ To keep the app on your phone, open your browser's menu and choose **Add to Home
 
 Each group has its own players, games and ranking, so the family and your friends can each have a champion. **All games** combines the groups on your phone. For every player you can see wins, win rate, average and best scores, Flip 7s, busts, stays and freezes.
 
+**Edit group** also lets you leave a group, which only removes it from your phone, or delete it for everyone.
+
 ## Privacy
 
 - Names and scores are not stored in this repository. They are kept in a Firebase database.
-- Anyone with a group's invite link can see and change that group, so send it only to the players. Please don't post it publicly.
+- Anyone with a group's invite link can see, change and delete that group, so send it only to the players. Please don't post it publicly.
 - Save the link somewhere. If a phone's browser data is cleared, the link brings the group back.
 
 ## For developers

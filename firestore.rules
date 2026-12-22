@@ -10,6 +10,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'players'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 24
         && request.resource.data.players is list && request.resource.data.players.size() <= 100;
+      // Anyone with the link can delete the group, as they can already delete its games.
+      allow delete: if member();
       match /players/{id} { allow read, write: if member(); }
       match /games/{id} { allow read, write: if member(); }
       match /live/{id} { allow read, write: if member(); }
