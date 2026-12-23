@@ -59,6 +59,19 @@ dialog::backdrop{background:#03191bb0}
 .cards.mods [data-v=x2] small{font:800 15px "Nunito Sans",system-ui,sans-serif;margin-left:8px}
 .cards.mods [data-v=x2][aria-pressed=true]{background:#8a4b00;border-color:var(--sun);color:#fff;box-shadow:0 0 0 3px var(--sun)}
 .x2{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--sun);color:#0c2b2f;font-weight:800;font-size:13px}
+.f7msg{display:flex;gap:8px;align-items:flex-start;background:var(--sun);color:#0c2b2f;border-radius:14px;padding:12px 16px;margin-bottom:12px}.f7msg b{display:block}.f7msg .ico{width:28px;height:28px;flex:none;fill:#fff}
+.p .flip7,td .flip7{color:light-dark(#8a5a00,#ffd23f)}
+#boom{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:hidden;background:#03191bcc;color:#fff;pointer-events:none;text-align:center}
+#boom:not(.on){display:none}
+#boom.on{display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9;animation:boomfade 3.2s ease forwards}
+#boom div{position:relative;width:100%;height:36vmin}
+#boom i{position:absolute;left:50%;top:6vmin;width:17vmin;height:25vmin;margin-left:-8.5vmin;border:1vmin solid #fff;border-radius:2.5vmin;background:var(--c);display:grid;place-items:center;font-style:normal;font-size:8vmin;box-shadow:-3px 3px 0 #0005;transform:translate(var(--x),var(--y)) rotate(var(--r));animation:boomcard .7s cubic-bezier(.2,1.5,.4,1) var(--d) backwards}
+#boom strong{font:400 clamp(52px,18vmin,120px)/1.1 "Lilita One","Arial Black",sans-serif;color:var(--sun);text-shadow:4px 4px 0 #0007;animation:boomword .6s cubic-bezier(.2,1.8,.4,1) .45s backwards}
+#boom span{font-weight:800;font-size:26px;overflow-wrap:anywhere;padding:0 16px}
+@keyframes boomcard{from{transform:translate(0,80vh) rotate(540deg) scale(.3)}}
+@keyframes boomword{from{transform:scale(0) rotate(-20deg)}}
+@keyframes boomfade{0%{opacity:0}8%,85%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#boom.on,#boom i,#boom strong{animation:none}}
 .ico{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:5px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 td small .ico{width:18px;height:18px;margin-right:3px}td .bust{color:var(--red)}td .bust .ico{margin:0}
 .cards [aria-pressed=true]{background:var(--c);color:#fff;text-shadow:1px 1px 0 #0006}
@@ -78,6 +91,7 @@ details .btn{margin-bottom:14px}
 <main id="main"><header><div class="wrap"><h1>Flip 7 scores</h1><p>Loading your games…</p></div></header></main>
 <nav aria-label="Sections"><button data-a="tab" data-v="play">Play</button><button data-a="tab" data-v="history">History</button><button data-a="tab" data-v="stats">Stats</button></nav>
 <dialog id="dlg" aria-label="Edit"></dialog>
+<div id="boom" popover="manual" aria-hidden="true"></div>
 <script src="config.js"></script>
 <script>
 {
@@ -113,14 +127,15 @@ const live=g=>Object.fromEntries(g.players.map(p=>[p,find('live',lid(g,p))?.e]).
 // rules
 const score=e=>{if(!e||e.bust)return 0;if(e.manual!=null)return e.manual;const n=e.n.reduce((a,b)=>a+b,0);return n*(e.m.includes('x2')?2:1)+e.m.reduce((a,b)=>a+(b==='x2'?0:b),0)+(e.n.length===7?15:0)};
 // e.st: 'play' (cards saved, still drawing), 'stay' or 'freeze'. Older entries have none and count as finished.
-const done=e=>!!e&&(e.bust||e.st!=='play');
-const status=e=>!e?'Not scored yet':e.bust?'Bust':e.st==='play'?`Still playing, ${score(e)} so far`:`+${score(e)}, ${f7(e)?'Flip 7!':e.st==='freeze'?'frozen':'stayed'}`;
-// Icons: a hand for stay, a snowflake for freeze, a burst for bust.
-const ICONS={stay:'<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-3 7-7 7-3 0-4.500-1.500-6-4l-2.500-4a1.600 1.600 0 0 1 2.600-1.800L7 14"/>',
+const done=e=>!!e&&(e.bust||e.st!=='play'||f7(e));
+const status=e=>!e?'Not scored yet':e.bust?'Bust':e.st==='play'&&!f7(e)?`Still playing, ${score(e)} so far`:`+${score(e)}, ${f7(e)?'Flip 7!':e.st==='freeze'?'frozen':'stayed'}`;
+// Icons: a hand for stay, a snowflake for freeze, a burst for bust, a star for Flip 7.
+const ICONS={flip7:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.900-3.200-5.900 3.200 1.200-6.500L2.500 9.400l6.6-.9z"/>',
+  stay:'<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-3 7-7 7-3 0-4.500-1.500-6-4l-2.500-4a1.600 1.600 0 0 1 2.600-1.800L7 14"/>',
   freeze:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 10.5l4-1-1-4M21 13.5l-4 1 1 4M6 18.5l1-4-4-1M18 5.5l-1 4 4 1"/>',
   bust:'<path d="M12 2l2.2 5.600L20 5l-2.600 5.500L23 13l-6 1.500L19 21l-5.500-3.500L11 23l-1.500-6L3 19l3.500-5.500L1 10l6-.5L5 3.500l5.500 3.500z"/>'};
 const ico=k=>ICONS[k]?`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`:'';
-const kind=e=>!e?'':e.bust?'bust':e.st==='stay'||e.st==='freeze'?e.st:'';
+const kind=e=>!e?'':e.bust?'bust':f7(e)?'flip7':e.st==='stay'||e.st==='freeze'?e.st:'';
 const x2=e=>e&&!e.bust&&e.manual==null&&e.m.includes('x2')?'<span class="x2">×2</span>':'';
 const f7=e=>!!e&&!e.bust&&e.manual==null&&e.n.length===7;
 const totals=g=>Object.fromEntries(g.players.map(p=>[p,g.rounds.reduce((a,r)=>a+score(r[p]),0)]));
@@ -151,14 +166,17 @@ function start(){
   <button class="btn go" data-a="start" ${n<2?'disabled':''}>${n<2?'Pick at least 2 players':`Start with ${n} players`}</button>${db?'<button class="btn" data-a="invite" style="width:100%;margin-top:12px">Invite players</button>':''}</div>`}`}
 function gameRow(g){const t=totals(g),w=winners(g),o=[...g.players].sort((a,b)=>t[b]-t[a]);
   return`<button class="p" data-a="open" data-v="${esc(g.id)}"><b>${g.end?esc(w.map(nm).join(' & '))+(w.length>1?' tied':' won'):'Round '+(g.rounds.length+1)}</b><span class="num">${t[o[0]]}</span><small>${day(g.start)}: ${o.map(p=>esc(nm(p))+' '+t[p]).join(', ')}</small></button>`}
+// A Flip 7 ends the round for everyone, so say so on every phone.
+const f7msg=who=>`${ico('flip7')}<span><b>${esc(nm(who))} flipped 7! Stop the round.</b> Everyone still in: stop drawing and count your current cards.</span>`;
 function game(g){
   const t=totals(g),o=[...g.players].sort((a,b)=>t[b]-t[a]),cur=live(g),left=g.players.filter(p=>!done(cur[p])).length,w=winners(g),max=Math.max(...Object.values(t));
   const back='<button class="btn" data-a="back">Back</button>'+(db&&g.group?'<button class="btn" data-a="invite">Invite players</button>':'');
   return head(g.end?esc(w.map(nm).join(' & '))+(w.length>1?' tie':' wins')+'!':'Round '+(g.rounds.length+1),g.end?fan([1,4,7,10,12]):`<p>${max>=g.target?'Tied at the top. Play another round.':'First to '+g.target+'. Tap a player to enter their cards.'}</p>`,back)+`<div class="wrap body" style="padding-top:18px">
+  ${!g.end&&g.players.some(p=>f7(cur[p]))?`<div class="f7msg" role="status">${f7msg(g.players.find(p=>f7(cur[p])))}</div>`:''}
   ${o.map(p=>{const e=cur[p],inner=`<b>${esc(nm(p))}</b><span class="num">${t[p]}</span><small class="${e&&!g.end?'in '+(e.bust?'bust':e.st||''):''}">${g.end?(w.includes(p)?'Winner':(t[w[0]]-t[p])+' behind'):ico(kind(e))+status(e)+x2(e)}</small><span class="bar"><i style="width:${Math.max(0,Math.min(100,t[p]/g.target*100))}%"></i></span>`;
     return g.end?`<div class="p">${inner}</div>`:`<button class="p" data-a="enter" data-v="${esc(p)}" data-r="${g.rounds.length}">${inner}</button>`}).join('')}
   ${g.end?'<button class="btn go" data-a="again">Play again, same players</button>':`<button class="btn go" data-a="finish" ${left?'disabled':''}>${left?left+(left===1?' player':' players')+' still in':'Finish round'}</button>`}
-  ${g.rounds.length?`<h2>Rounds</h2><p class="note">Tap a score to correct it.</p><div class="scroll"><table><thead><tr><th>Round</th>${o.map(p=>`<th>${esc(nm(p))}</th>`).join('')}</tr></thead><tbody>${g.rounds.map((r,i)=>`<tr><td>${i+1}</td>${o.map(p=>`<td><button data-a="enter" data-v="${esc(p)}" data-r="${i}" aria-label="${esc(nm(p))}, round ${i+1}: ${r[p]?.bust?'bust':score(r[p])}${r[p]?.st==='freeze'&&!r[p].bust?', frozen':''}">${r[p]?.bust?'Bust':score(r[p])}${x2(r[p])}</button>${kind(r[p])?`<small class="${kind(r[p])}">${ico(kind(r[p]))}${{stay:'Stayed',freeze:'Frozen',bust:''}[kind(r[p])]}</small>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+  ${g.rounds.length?`<h2>Rounds</h2><p class="note">Tap a score to correct it.</p><div class="scroll"><table><thead><tr><th>Round</th>${o.map(p=>`<th>${esc(nm(p))}</th>`).join('')}</tr></thead><tbody>${g.rounds.map((r,i)=>`<tr><td>${i+1}</td>${o.map(p=>`<td><button data-a="enter" data-v="${esc(p)}" data-r="${i}" aria-label="${esc(nm(p))}, round ${i+1}: ${r[p]?.bust?'bust':score(r[p])}${r[p]?.st==='freeze'&&!r[p].bust?', frozen':''}">${r[p]?.bust?'Bust':score(r[p])}${x2(r[p])}</button>${kind(r[p])?`<small class="${kind(r[p])}">${ico(kind(r[p]))}${{stay:'Stayed',freeze:'Frozen',bust:'',flip7:'Flip 7'}[kind(r[p])]}</small>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
   ${groups().length?`<label style="margin-top:22px">Group<select id="ggroup">${groups().map(x=>`<option value="${esc(x.id)}" ${x.id===g.group?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
   <div class="row" style="margin-top:22px">${g.rounds.length?'<button class="btn" data-a="undo">Undo last round</button>':''}${!g.end&&g.rounds.length?'<button class="btn" data-a="early">End game now</button>':''}<button class="btn bad" data-a="askdel">Delete game</button></div></div>`}
 function pastGames(){const gs=inGroup().filter(g=>g.end).sort((a,b)=>b.end-a.end);
@@ -178,7 +196,8 @@ function render(){
   m.scrollTop=key===shown?y:0;shown=key;
   if(fid&&$(fid)){$(fid).focus({preventScroll:true});if(ss!=null)$(fid).setSelectionRange(ss,ss)}
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v===ui.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  keep();note()}
+  if(g&&!g.end){const c=live(g),who=g.players.find(p=>f7(c[p]));if(who)celebrate(`${g.id}.${g.rounds.length}.${who}`,who)}
+  f7note();keep();note()}
 
 // sheets
 const dlg=$('dlg');
@@ -186,20 +205,31 @@ function sheet(){const s=ui.sheet;keep();if(!s){if(dlg.open)dlg.close();return}
   const f=document.activeElement?.id,y=dlg.scrollTop,k=document.activeElement?.dataset?.k;
   if(s.kind==='score'){const e=s.e,man=e.manual!=null;
     dlg.innerHTML=`<div class="sheet"><div class="top"><div><h2 style="margin:0">${esc(nm(s.p))}</h2><p class="note">Round ${s.r+1}${f7(e)?'. Flip 7! 15 bonus added':''}</p></div><span class="num" id="sum" aria-live="polite">${e.bust?'Bust':score(e)}</span></div>
+    <div class="f7msg" id="f7note" role="status" hidden></div>
     <div class="cards">${COL.map((c,n)=>`<button data-a="n" data-k="n${n}" data-v="${n}" style="--c:${c}" aria-label="Card ${n}" aria-pressed="${e.n.includes(n)}" ${e.n.length===7&&!e.n.includes(n)?'disabled':''}>${n}</button>`).join('')}</div>
     <div class="cards mods">${[2,4,6,8,10,'x2'].map(v=>`<button data-a="m" data-k="m${v}" data-v="${v}" style="--c:#b06a00" aria-pressed="${e.m.includes(v)}">${v==='x2'?'×2 <small>Double the number cards</small>':'+'+v}</button>`).join('')}</div>
     <label>Or type the round score<input type="number" id="manual" inputmode="numeric" min="0" max="999" value="${man?esc(e.manual):''}"></label>
-    <button class="btn go" data-a="ok" data-v="stay">${ico('stay')}${f7(e)?'Flip 7!':'Stay,'} ${f7(e)?'Bank':'bank'} <span class="sc">${score({...e,bust:false})}</span></button>
+    <button class="btn go" data-a="ok" data-v="stay">${ico(f7(e)?'flip7':'stay')}${f7(e)?'Flip 7!':'Stay,'} ${f7(e)?'Bank':'bank'} <span class="sc">${score({...e,bust:false})}</span></button>
     <div class="two"><button class="btn ice" data-a="ok" data-v="freeze" aria-pressed="${!e.bust&&e.st==='freeze'}">${ico('freeze')}Freeze, bank <span class="sc">${score({...e,bust:false})}</span></button><button class="btn out" data-a="ok" data-v="bust" aria-pressed="${e.bust}">${ico('bust')}Bust</button></div>
-    ${s.now?'<button class="btn" data-a="ok" data-v="play">Save cards, still playing</button>':''}
+    ${s.now&&!f7(e)?'<button class="btn" data-a="ok" data-v="play">Save cards, still playing</button>':''}
     <div class="two"><button class="btn" data-a="clear" data-k="clear">Clear cards</button><button class="btn" data-a="close">Cancel</button></div></div>`}
   else if(s.kind==='player')dlg.innerHTML=`<form class="sheet" id="pform"><h2 style="margin:0">Edit player</h2><label>Name<input type="text" id="pname" maxlength="24" required value="${esc(s.name)}"></label><p class="note">Bring over a record from another app. It is added to the totals under All games.</p><div class="two"><label>Earlier games<input type="number" id="pg" min="0" max="99999" inputmode="numeric" value="${esc(s.pg)}"></label><label>Earlier wins<input type="number" id="pw" min="0" max="99999" inputmode="numeric" value="${esc(s.pw)}"></label></div><p class="bad" id="perr" role="alert"></p><button class="btn go">Save player</button><div class="two"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn bad" data-a="hide">Remove player</button></div><p class="note">Removed players stay in old games. Add the same name again to bring their stats back.</p></form>`;
   else if(s.kind==='invite')dlg.innerHTML=`<div class="sheet"><h2 style="margin:0">Invite to ${esc(find('groups',s.id)?.name)}</h2><p>Anyone who opens this link can see this group and enter scores. No account needed.</p><label>Invite link<input type="text" id="link" readonly value="${esc(link(s.id))}"></label>${navigator.share?'<button class="btn go" data-a="send">Send link</button>':''}<button class="btn ${navigator.share?'':'go'}" data-a="copy" id="copy">Copy link</button><button class="btn" data-a="close">Close</button></div>`;
   else if(s.kind==='delgrp'){const n=all('games').filter(x=>x.group===s.id).length;dlg.innerHTML=`<div class="sheet"><h2 style="margin:0">Delete ${esc(s.name)}?</h2><p>This removes the group and its ${n} ${n===1?'game':'games'} for everyone who has the link. Their stats go with it. This can’t be undone.</p><p class="bad" id="perr" role="alert">${esc(s.error||'')}</p><div class="two"><button class="btn" data-a="close">Keep it</button><button class="btn bad" data-a="delgrp" ${s.busy?'disabled':''}>${s.busy?'Deleting…':'Delete group'}</button></div></div>`}
   else if(s.kind==='group')dlg.innerHTML=`<form class="sheet" id="gform"><h2 style="margin:0">${s.id?'Edit group':'New group'}</h2><label>Group name<input type="text" id="gname" maxlength="24" value="${esc(s.name)}" placeholder="Friday night"></label><div><b>Players</b><div class="row" style="margin-top:8px">${active().map(p=>`<button type="button" class="chip" data-a="gpick" data-k="g${esc(p.id)}" data-v="${esc(p.id)}" aria-pressed="${s.players.includes(p.id)}">${esc(p.name)}</button>`).join('')||'<p class="note">Save the group, then add its players on the Play tab.</p>'}</div></div><p class="bad" id="perr" role="alert"></p><button class="btn go">Save group</button><div class="two"><button type="button" class="btn" data-a="close">Cancel</button>${s.id&&db?'<button type="button" class="btn bad" data-a="hidegrp">Leave group</button>':''}</div>${s.id&&db?'<button type="button" class="btn bad" data-a="askdelgrp">Delete group for everyone</button>':''}${s.id&&db?'<p class="note">Leaving only removes the group from this phone. Keep its invite link if you want to come back.</p>':''}</form>`;
   else dlg.innerHTML=`<div class="sheet"><h2 style="margin:0">Delete this game?</h2><p>Its rounds disappear from history and everyone’s stats. This can’t be undone.</p><div class="two"><button class="btn" data-a="close">Keep it</button><button class="btn bad" data-a="del">Delete game</button></div></div>`;
-  if(!dlg.open)dlg.showModal();dlg.scrollTop=y;
+  if(!dlg.open)dlg.showModal();f7note();dlg.scrollTop=y;
   (k&&dlg.querySelector(`[data-k="${k}"]`)||f&&dlg.contains($(f))&&$(f))?.focus?.({preventScroll:true})}
+// The Flip 7 animation, once per player and round on each phone. It never blocks taps.
+const cheered=new Set();let boomTimer;
+function celebrate(key,who){if(cheered.has(key))return;cheered.add(key);const b=$('boom');
+  b.innerHTML=`<div>${[0,1,2,3,4,5,6].map(i=>`<i style="--c:${COL[i+6]};--r:${(i-3)*11}deg;--x:${(i-3)*11}vmin;--y:${(i-3)*(i-3)*1.4}vmin;--d:${i*70}ms">★</i>`).join('')}</div><strong>Flip 7!</strong><span>${esc(nm(who))}</span>`;
+  clearTimeout(boomTimer);try{b.hidePopover()}catch{}b.classList.remove('on');void b.offsetWidth;b.classList.add('on');try{b.showPopover()}catch{}
+  boomTimer=setTimeout(()=>{try{b.hidePopover()}catch{}b.classList.remove('on')},3200)}
+// Also updates an open score sheet when the Flip 7 happens on another phone.
+function f7note(){const s=ui.sheet,el=$('f7note');if(!el||s?.kind!=='score')return;const g=find('games',ui.game);
+  const who=f7(s.e)?s.p:s.now&&g&&!g.end?Object.entries(live(g)).find(([p,e])=>p!==s.p&&f7(e))?.[0]:null;
+  el.hidden=!who;if(who){el.innerHTML=f7msg(who);if(s.now)celebrate(`${ui.game}.${s.r}.${who}`,who)}}
 const shut=()=>{ui.sheet=null;sheet()};
 dlg.addEventListener('cancel',e=>{e.preventDefault();shut()});
 dlg.addEventListener('close',()=>{if(ui.sheet){ui.sheet=null;keep()}});

@@ -20,6 +20,7 @@ Game night should be about the cards, not about ads or finding the paper with la
 3. Tap **Invite players** and send the link to the family.
 4. Start a game. Each round, tap a player and then the cards they flipped. The app adds up the score, including ×2, the + cards, busts and the 15-point Flip 7 bonus.
 5. Tap **Stay**, **Freeze** or **Bust** to end that player's round. Use **Save cards, still playing** to show their cards before they stop.
+A **Flip 7** ends the round: a message on every phone tells the others to stop and count their cards.
 6. When everyone is done, tap **Finish round**. The first to 200 wins, or choose your own target.
 
 Made a mistake? Tap any score to correct it, or undo the last round.
