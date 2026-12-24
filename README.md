@@ -2,6 +2,8 @@
 
 A free, ad-free score keeper for the card game Flip 7, made to share and play with family and friends.
 
+Flip 7 is a great game! This app is just for fun, for game nights with family and friends.
+
 **Play here: https://julioo.github.io/flip7group/**
 
 ## Why
@@ -56,3 +58,7 @@ To run your own copy:
 5. In the GitHub repository settings, under **Pages**, deploy from the `main` branch, root folder.
 
 This is an unofficial fan project, not affiliated with the makers of Flip 7.
+
+## License
+
+Free to use, copy and change under the [MIT license](LICENSE). The Firebase SDK in `vendor/` is by Google and keeps its own Apache 2.0 license.
