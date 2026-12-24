@@ -29,7 +29,7 @@ To keep the app on your phone, open your browser's menu and choose **Add to Home
 
 ## Groups and stats
 
-Each group has its own players, games and ranking, so the family and your friends can each have a champion. **All games** combines the groups on your phone. For every player you can see wins, win rate, average and best scores, Flip 7s, busts, stays and freezes.
+Each group has its own players, games and ranking, so the family and your friends can each have a champion. **All games** combines the groups on your phone. For every player you can see wins, win rate, average points per round, average and best scores, Flip 7s, busts, stays and freezes.
 
 **Edit group** also lets you leave a group, which only removes it from your phone, or delete it for everyone.
 
